@@ -246,10 +246,10 @@ _start64:
     mov gs, ax
     mov ss, ax
 
-    lidt [IDTR]
+   ; lidt [IDTR]
 
-    mov ax, TASK_SEG
-    ltr ax
+   ; mov ax, TASK_SEG
+    ;ltr ax
 
     jmp _start
 
@@ -373,29 +373,24 @@ interlink_alias_pagetables:
 
 global _start
 _start:
-    mov rax, INT_STACK_FAULT
-    mov rbx, handle_ss_fault
-    call set_idt_entry
-
-    mov rax, INT_GENERAL_PROTECTION
-    mov rbx, handle_gp_fault
-    call set_idt_entry
-
     call interlink_alias_pagetables
 
-    mov rax, [-1]
- 
-    mov rcx, 0x1000000000
+    ; mov rax, 0x0
+
+    xor rax, rax
+    mov rcx, 1000000000000
     mov r11, counter_fun
     call run_fun_bounded
 
-    jmp $
+    ; hlt
 
 counter_fun:
     cmp rax, rcx
     je .stop
     inc rax
+    mov [dyndata.stack_ptr], rsp
     call counter_fun
+    mov [dyndata.stack_ptr], rsp
 .stop: ret
 
 ; run an recursive function on bounded yet giant stack. ;)
@@ -440,7 +435,7 @@ dyndata:
     .cursor_x: resw 0
     .cursor_y: resw 0
     .old_stack: resq 1
-
+    .stack_ptr: resq 1
 
 
 section .real.bss
