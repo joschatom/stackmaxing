@@ -371,6 +371,10 @@ interlink_alias_pagetables:
 
     ret
 
+%ifndef DEPTH
+%define DEPTH 1000000000 
+%endif
+
 global _start
 _start:
     call interlink_alias_pagetables
@@ -378,20 +382,28 @@ _start:
     ; mov rax, 0x0
 
     xor rax, rax
-    mov rcx, 1000000000000
+    mov rcx, DEPTH
     mov r11, counter_fun
     call run_fun_bounded
 
-    ; hlt
+    cli
+    mov al, 0xFE
+    out 0x64, al
+    hlt
 
 counter_fun:
     cmp rax, rcx
     je .stop
     inc rax
-    mov [dyndata.stack_ptr], rsp
-    call counter_fun
-    mov [dyndata.stack_ptr], rsp
+    ;test ax,ax
+    ;jnz .cont
+    movnti [dyndata.stack_ptr], rsp
+    .cont: call counter_fun
+    ;test ax,ax
+    ;jnz .stop
+    movnti [dyndata.stack_ptr], rsp
 .stop: ret
+       ; jmp counter_fun
 
 ; run an recursive function on bounded yet giant stack. ;)
 ; allows the function* given in [r11] to recurce 30+ *trillion* times without tail calls.

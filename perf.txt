@@ -1,0 +1,3 @@
+disabled  	46.142s
+stream  	52.879s
+normal		58.389s 

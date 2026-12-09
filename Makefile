@@ -14,6 +14,10 @@ ASMFLAGS = -felf64 -g -Iinclude
 SOURCES = $(strip $(shell find src -name '*.asm'))
 OBJECTS = $(patsubst src/%.asm,$(OBJDIR)/%.o,$(SOURCES))
 
+ifdef DEPTH
+ASMFLAGS += -DDEPTH=$(DEPTH)
+endif
+
 all: $(BUILDDIR)/$(NAME).bin
 
 $(BUILDDIR)/$(NAME).bin: $(BUILDDIR)/$(NAME).elf
