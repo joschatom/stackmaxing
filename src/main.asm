@@ -128,29 +128,7 @@ __early_map_image:
 
     ret
 
-
-
-%define IST_INDEX 1
-%macro tss_segment 2
-    %push tss
-    %define _base ( %1 )
-    %define _limit ( %2 )
-    dw (_limit & 0xFFFF)
-    dw (_base & 0xFFFF)
-
-    db ((_base >> 16) & 0xFF)
-    db 0x89 ; Present 64-bit TSS (DPL 0)
-
-    db ((_limit >> 16) & 0xF)
-    db ((_base >> 24) & 0xFF)
-
-    dd ((_base >> 32) & 0xFFFFFFFF)
-    dd 0x0
-    %pop 
-%endmacro
-
 __init_gdt:
-
 
 section .real.data
 GDT:
@@ -161,53 +139,11 @@ GDT:
     dq 0x00209A0000000000             ; 64-bit code descriptor (exec/read).
     dq 0x0000920000000000             ; 64-bit data descriptor (read/write).
 
-.tss:
-    dw (TSS.end - TSS - 1)
-    dw TSS
-    dw 0x89
-    dw 0x0
-    dq 0x0
-
 ALIGN 4
     db 0
 .Pointer:
     dw $ - GDT - 1                                   ; 16-bit Size (Limit) of GDT.
     dd GDT                            ; 32-bit Base Address of GDT. (CPU will zero extend to 64-bit)
-
-TSS:
-    dd 0
-    ; we don't use the RSP{0,1,2} pointers
-    times 3 dq 0x0
-    dq 0
-    ; ist 1, used in nearly every interrupt*.
-    dd DATA_SEG
-    dd trap_stack.top
-
-    ; all the other ISTs are unused
-    times 6 dd 0x00
-
-    dq 0x0
-
-    ; no io protection bitmap
-    dw 0x0
-    dw .end - TSS
-.end: resb 0
-
-%define IST_INDEX 1
-%macro idt_entry 2
-    %push idte
-    %define _offset ( %1 )
-    %define _type_attrs %cond(%2, 0x8E, 0x8F)
-    dw (_offset & 0xFFFF)
-    dw CODE_SEG
-    db IST_INDEX
-    db _type_attrs
-    dw ((_offset >> 16) & 0xFFFF)
-    dd ((_offset >> 32) & 0xFFFFFFFF)
-    dd 0x0
-    %pop idte
-%endmacro
-
 
 
 %define ALIGN_PADDING(addr, align) (align - (addr & (align - 1))) & (align - 1);
@@ -256,43 +192,6 @@ _start64:
 ;;; LONG MODE ;;;
 
 
-%define interrupt_begin interrupt_begin_ rax, rbx, rcx, rdx, rsi, rdi, r11, r12
-%macro interrupt_begin_ 1-*
-    nop
-
-    %push intctx
-    push rbp
-    mov rbp, rsp
-
-    %define old_rsp [rbp - 32]
-    %define old_rflags [rbp - 16 - 8]
-    %define old_rip [rbp - 8]
-    %define old_rbp [rbp]
-
-    %define __saved_regs  %[%{-1:1}]
-    %assign __save_depth 1
-    %rep  %0
-        %define old_%[%1] qword [rbp + (__save_depth * 8)]
-        push    %1
-    %rotate 1 
-    %endrep 
-
-%endmacro
-
-%define interrupt_end interrupt_end_ __saved_regs
-%macro interrupt_end_ 1-*
-    pop rbp
-
-    %rep %0
-        pop    %1
-    %rotate 1 
-    %endrep 
-    %pop intctx
-
-    iret
-%endmacro
-
-
 ; FIXME: There is a bug here that causes a reset.
 handle_ss_fault:
     jmp handle_gp_fault
@@ -318,21 +217,6 @@ handle_gp_fault:
 )
 ; rax = entry num
 ; rbx = handler
-set_idt_entry:
-    shl rax, 4
-    add rax, IDT
-
-    mov dword [rax + 4], _IDTE_META
-    mov word [rax + 2], CODE_SEG
-    mov word [rax], bx
-
-    shr ebx, 4
-    mov word [rax + 6], bx
-
-    ret
-
-; %warning %[%eval($ - handle_ss_fault)]
-
 ; setup links between alias page tables levels
 ; and final page table to point to single backing page
 interlink_alias_pagetables:
