@@ -13,22 +13,39 @@ Linker script and memory map
 
                 0x0000000000001000                . = 0x1000
 
-.bss            0x0000000000001000     0x5010
+.bss            0x0000000000001000     0x5078
                 0x0000000000001000                __bss_start = .
  *(.bss.* .bss)
- .bss           0x0000000000001000     0x4010 build/objects/main.o
-                0x0000000000001000        (local) IDT
-                0x0000000000002000        (local) dyndata
-                0x0000000000002000        (local) dyndata.alias_pdp
-                0x0000000000003000        (local) dyndata.alias_pd
-                0x0000000000004000        (local) dyndata.alias_pt
-                0x0000000000005000        (local) dyndata.cursor_x
-                0x0000000000005000        (local) dyndata.cursor_y
-                0x0000000000005000        (local) dyndata.old_stack
-                0x0000000000005008        (local) dyndata.stack_ptr
- .bss           0x0000000000005010     0x1000 build/objects/bootsec.o
-                0x0000000000005010        (local) stack
-                0x0000000000006010                __bss_end = .
+ .bss           0x0000000000001000     0x1000 build/objects/bootsec.o
+                0x0000000000001000        (local) stack
+ .bss           0x0000000000002000     0x4078 build/objects/main.o
+                0x0000000000002000        (local) stack.top
+                0x0000000000002000        (local) IDT
+                0x0000000000003000        (local) dyndata
+                0x0000000000003000        (local) dyndata.alias_pdp
+                0x0000000000004000        (local) dyndata.alias_pd
+                0x0000000000005000        (local) dyndata.alias_pt
+                0x0000000000006000        (local) dyndata.cursor_x
+                0x0000000000006000        (local) dyndata.cursor_y
+                0x0000000000006000        (local) dyndata.old_stack
+                0x0000000000006008        (local) dyndata.stack_ptr
+                0x0000000000006010        (local) dyndata.saved_rcx
+                0x0000000000006018        (local) dyndata.saved_rsi
+                0x0000000000006020        (local) dyndata.saved_rdx
+                0x0000000000006028        (local) dyndata.saved_rdi
+                0x0000000000006030        (local) dyndata.saved_r11
+                0x0000000000006038        (local) shared
+                0x0000000000006038        (local) shared.control
+                0x0000000000006038        (local) shared.ccmd
+                0x0000000000006040        (local) shared.resp
+                0x0000000000006048        (local) shared.arg1
+                0x0000000000006050        (local) shared.arg2
+                0x0000000000006058        (local) shared.report
+                0x0000000000006058        (local) shared.status
+                0x0000000000006060        (local) shared.goal
+                0x0000000000006068        (local) shared.loc
+                0x0000000000006070        (local) shared.max
+                0x0000000000006078                __bss_end = .
                 0x0000000000007c00                . = 0x7c00
 
 .real.text      0x0000000000007c00      0x30d
@@ -54,67 +71,71 @@ Linker script and memory map
                 0x0000000000007f0a        (local) bios_print.done
                 0x0000000000007f0d                __end_real_text = .
 
-.real.data      0x0000000000007f10       0xb4
+.real.data      0x0000000000007f10       0x55
                 0x0000000000007f10                __start_real_data = .
  *(.real.data .real.data.*)
- .real.data     0x0000000000007f10       0xa5 build/objects/main.o
-                0x0000000000007f10        (local) Message
-                0x0000000000007f21        (local) UnsupportedCPU
-                0x0000000000007f27        (local) StartupError
-                0x0000000000007f2d        (local) GDT
-                0x0000000000007f2d        (local) GDT.Null
-                0x0000000000007f35        (local) GDT.Code
-                0x0000000000007f45        (local) GDT.tss
+ .real.data     0x0000000000007f10        0xf build/objects/bootsec.o
+                0x0000000000007f10        (local) DiskError
+                0x0000000000007f17        (local) stack_top
+ *fill*         0x0000000000007f1f        0x1 
+ .real.data     0x0000000000007f20       0x45 build/objects/main.o
+                0x0000000000007f20        (local) Message
+                0x0000000000007f31        (local) UnsupportedCPU
+                0x0000000000007f37        (local) StartupError
+                0x0000000000007f3d        (local) GDT
+                0x0000000000007f3d        (local) GDT.Null
+                0x0000000000007f45        (local) GDT.Code
                 0x0000000000007f59        (local) GDT.Pointer
-                0x0000000000007f5f        (local) TSS
-                0x0000000000007faf        (local) TSS.end
-                0x0000000000007faf        (local) early_idtr
- .real.data     0x0000000000007fb5        0xf build/objects/bootsec.o
-                0x0000000000007fb5        (local) DiskError
-                0x0000000000007fbc        (local) stack_top
-                0x0000000000007fc4                __end_real_data = .
+                0x0000000000007f5f        (local) early_idtr
+                0x0000000000007f65                __end_real_data = .
                 0x0000000000000001                ASSERT ((. < 0x10000), realmode code/data not within 64K segment range)
 
-.text           0x0000000000007fd0      0x193
-                0x0000000000007fd0                __start_text = .
+.text           0x0000000000007f70      0x5aa
+                0x0000000000007f70                __start_text = .
  *(.text .text.*)
- .text          0x0000000000007fd0       0x19 build/objects/format.o
-                0x0000000000007fd0        (local) format_oct
-                0x0000000000007fd2        (local) format_oct.loop
- *fill*         0x0000000000007fe9        0x7 
- .text          0x0000000000007ff0       0x4a build/objects/debug.o
-                0x0000000000007ff0                calc_stack_depth
-                0x0000000000008006        (local) calc_stack_depth.highmem
-                0x0000000000008033        (local) calc_stack_depth.final
- *fill*         0x000000000000803a        0x6 
- .text          0x0000000000008040      0x11e build/objects/main.o
-                0x00000000000080fe                _start
-                0x0000000000008040        (local) _start64
-                0x0000000000008053        (local) handle_ss_fault
-                0x0000000000008055        (local) handle_gp_fault
-                0x000000000000806e        (local) handle_gp_fault.handler
-                0x000000000000806f        (local) set_idt_entry
-                0x0000000000008091        (local) interlink_alias_pagetables
-                0x0000000000008125        (local) counter_fun
-                0x0000000000008136        (local) counter_fun.cont
-                0x0000000000008144        (local) counter_fun.stop
-                0x0000000000008145        (local) run_fun_bounded
- *fill*         0x000000000000815e        0x2 
- .text          0x0000000000008160        0x3 build/objects/helpers.o
-                0x0000000000008160                die
-                0x0000000000008163                __end_text = .
+ .text          0x0000000000007f70       0x19 build/objects/format.o
+                0x0000000000007f70        (local) format_oct
+                0x0000000000007f72        (local) format_oct.loop
+ *fill*         0x0000000000007f89        0x7 
+ .text          0x0000000000007f90        0x3 build/objects/helpers.o
+                0x0000000000007f90                die
+ *fill*         0x0000000000007f93        0xd 
+ .text          0x0000000000007fa0      0x521 build/objects/main.o
+                0x000000000000803c                _start
+                0x0000000000007fa0        (local) _start64
+                0x0000000000007fb3        (local) handle_ss_fault
+                0x0000000000007fb5        (local) handle_gp_fault
+                0x0000000000007fce        (local) handle_gp_fault.handler
+                0x0000000000007fcf        (local) interlink_alias_pagetables
+                0x0000000000008161        (local) mainloop
+                0x0000000000008167        (local) recv_cmd
+                0x00000000000081ac        (local) recv_cmd.wait
+                0x00000000000081d8        (local) cmd_recurse
+                0x00000000000082a7        (local) cmd_exit
+                0x0000000000008300        (local) wait_for_ack
+                0x0000000000008345        (local) wait_for_ack.loop
+                0x000000000000835c        (local) wait_for_ack.done
+                0x00000000000083a2        (local) counter_fun
+                0x00000000000083c5        (local) counter_fun.unwind
+                0x000000000000846c        (local) run_fun_bounded
+ *fill*         0x00000000000084c1        0xf 
+ .text          0x00000000000084d0       0x4a build/objects/debug.o
+                0x00000000000084d0                calc_stack_depth
+                0x00000000000084e6        (local) calc_stack_depth.highmem
+                0x0000000000008513        (local) calc_stack_depth.final
+                0x000000000000851a                __end_text = .
 
-.data           0x0000000000008164     0x100a
-                0x0000000000008164                __start_data = .
+.data           0x000000000000851c     0x114a
+                0x000000000000851c                __start_data = .
  *(.data .data.*)
- .data          0x0000000000008164     0x100a build/objects/main.o
-                0x0000000000008164        (local) IDTR
-                0x000000000000816e        (local) trap_stack
-                0x000000000000916e                __end_data = .
+ .data          0x000000000000851c     0x114a build/objects/main.o
+                0x000000000000851c        (local) IDTR
+                0x0000000000008666        (local) trap_stack
+                0x0000000000009666                __end_data = .
 
-.padding        0x000000000000916e     0xea92
+.padding        0x0000000000009666     0xe59a
                 0x0000000000017bff                . = ABSOLUTE (((ORIGIN (IMAGE) + LENGTH (IMAGE)) - 0x1))
- *fill*         0x000000000000916e     0xea91 00
+ *fill*         0x0000000000009666     0xe599 00
                 0x0000000000017bff        0x1 BYTE 0x0
                 0x0000000000018000                . = 0x18000
 
@@ -148,78 +169,78 @@ Linker script and memory map
  *(.hash)
  *(.gnu.hash)
 LOAD build/objects/format.o
-LOAD build/objects/debug.o
-LOAD build/objects/main.o
 LOAD build/objects/bootsec.o
 LOAD build/objects/helpers.o
+LOAD build/objects/main.o
 LOAD build/objects/bios.o
+LOAD build/objects/debug.o
 OUTPUT(build/stkmaxing.elf elf64-x86-64)
 
 .debug_aranges  0x0000000000000000       0xc0
  .debug_aranges
                 0x0000000000000000       0x30 build/objects/format.o
  .debug_aranges
-                0x0000000000000030       0x30 build/objects/debug.o
+                0x0000000000000030        0x0 build/objects/bootsec.o
+ .debug_aranges
+                0x0000000000000030       0x30 build/objects/helpers.o
  .debug_aranges
                 0x0000000000000060       0x30 build/objects/main.o
  .debug_aranges
-                0x0000000000000090        0x0 build/objects/bootsec.o
+                0x0000000000000090        0x0 build/objects/bios.o
  .debug_aranges
-                0x0000000000000090       0x30 build/objects/helpers.o
- .debug_aranges
-                0x00000000000000c0        0x0 build/objects/bios.o
+                0x0000000000000090       0x30 build/objects/debug.o
 
 .debug_pubnames
                 0x0000000000000000        0x0
  .debug_pubnames
                 0x0000000000000000        0x0 build/objects/format.o
  .debug_pubnames
-                0x0000000000000000        0x0 build/objects/debug.o
- .debug_pubnames
-                0x0000000000000000        0x0 build/objects/main.o
- .debug_pubnames
                 0x0000000000000000        0x0 build/objects/bootsec.o
  .debug_pubnames
                 0x0000000000000000        0x0 build/objects/helpers.o
  .debug_pubnames
+                0x0000000000000000        0x0 build/objects/main.o
+ .debug_pubnames
                 0x0000000000000000        0x0 build/objects/bios.o
+ .debug_pubnames
+                0x0000000000000000        0x0 build/objects/debug.o
 
 .debug_info     0x0000000000000000      0x1da
  .debug_info    0x0000000000000000       0x77 build/objects/format.o
- .debug_info    0x0000000000000077       0x76 build/objects/debug.o
- .debug_info    0x00000000000000ed       0x75 build/objects/main.o
- .debug_info    0x0000000000000162        0x0 build/objects/bootsec.o
- .debug_info    0x0000000000000162       0x78 build/objects/helpers.o
- .debug_info    0x00000000000001da        0x0 build/objects/bios.o
+ .debug_info    0x0000000000000077        0x0 build/objects/bootsec.o
+ .debug_info    0x0000000000000077       0x78 build/objects/helpers.o
+ .debug_info    0x00000000000000ef       0x75 build/objects/main.o
+ .debug_info    0x0000000000000164        0x0 build/objects/bios.o
+ .debug_info    0x0000000000000164       0x76 build/objects/debug.o
 
 .debug_abbrev   0x0000000000000000       0x74
  .debug_abbrev  0x0000000000000000       0x1d build/objects/format.o
- .debug_abbrev  0x000000000000001d       0x1d build/objects/debug.o
+ .debug_abbrev  0x000000000000001d        0x0 build/objects/bootsec.o
+ .debug_abbrev  0x000000000000001d       0x1d build/objects/helpers.o
  .debug_abbrev  0x000000000000003a       0x1d build/objects/main.o
- .debug_abbrev  0x0000000000000057        0x0 build/objects/bootsec.o
- .debug_abbrev  0x0000000000000057       0x1d build/objects/helpers.o
- .debug_abbrev  0x0000000000000074        0x0 build/objects/bios.o
+ .debug_abbrev  0x0000000000000057        0x0 build/objects/bios.o
+ .debug_abbrev  0x0000000000000057       0x1d build/objects/debug.o
 
-.debug_line     0x0000000000000000      0x16d
+.debug_line     0x0000000000000000      0x305
  .debug_line    0x0000000000000000       0x4b build/objects/format.o
- .debug_line    0x000000000000004b       0x54 build/objects/debug.o
- .debug_line    0x000000000000009f       0x8c build/objects/main.o
- .debug_line    0x000000000000012b        0x0 build/objects/bootsec.o
- .debug_line    0x000000000000012b       0x42 build/objects/helpers.o
- .debug_line    0x000000000000016d        0x0 build/objects/bios.o
+ .debug_line    0x000000000000004b        0x0 build/objects/bootsec.o
+ .debug_line    0x000000000000004b       0x42 build/objects/helpers.o
+ .debug_line    0x000000000000008d      0x224 build/objects/main.o
+ .debug_line    0x00000000000002b1        0x0 build/objects/bios.o
+ .debug_line    0x00000000000002b1       0x54 build/objects/debug.o
 
 .debug_frame    0x0000000000000000        0x0
  .debug_frame   0x0000000000000000        0x0 build/objects/format.o
- .debug_frame   0x0000000000000000        0x0 build/objects/debug.o
- .debug_frame   0x0000000000000000        0x0 build/objects/main.o
  .debug_frame   0x0000000000000000        0x0 build/objects/bootsec.o
  .debug_frame   0x0000000000000000        0x0 build/objects/helpers.o
+ .debug_frame   0x0000000000000000        0x0 build/objects/main.o
  .debug_frame   0x0000000000000000        0x0 build/objects/bios.o
+ .debug_frame   0x0000000000000000        0x0 build/objects/debug.o
 
 .debug_loc      0x0000000000000000        0x0
  .debug_loc     0x0000000000000000        0x0 build/objects/format.o
- .debug_loc     0x0000000000000000        0x0 build/objects/debug.o
- .debug_loc     0x0000000000000000        0x0 build/objects/main.o
  .debug_loc     0x0000000000000000        0x0 build/objects/bootsec.o
  .debug_loc     0x0000000000000000        0x0 build/objects/helpers.o
+ .debug_loc     0x0000000000000000        0x0 build/objects/main.o
  .debug_loc     0x0000000000000000        0x0 build/objects/bios.o
+ .debug_loc     0x0000000000000000        0x0 build/objects/debug.o

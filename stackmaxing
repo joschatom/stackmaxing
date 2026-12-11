@@ -1,0 +1,24 @@
+#!/bin/env bash
+
+if [ ! -d "./.venv" ]; then {
+  python3 -m venv ./.venv
+  echo "info: created python virtual env"
+}; fi;
+
+stkmax_help() {
+  echo "Unified stackmaxing cli"
+  echo
+  echo "Made by Proton"
+  echo
+  echo "Usage: stackmaxing build|watch|recurse ..."
+  exit 3
+}
+
+ACTION=$1
+shift
+case "$ACTION" in
+  build) exec make $*;;
+  watch) exec .venv/bin/python3 ./scripts/watch.py -f $*;;
+  recurse) exec .venv/bin/python3 ./scripts/watch.py $*;;
+  *) stkmax_help;; 
+esac

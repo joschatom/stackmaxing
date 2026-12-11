@@ -261,45 +261,108 @@ interlink_alias_pagetables:
 
 global _start
 _start:
+    debug "starting runtime..."
     call interlink_alias_pagetables
+    cli
+
+    debug "ready to run some fun"
 
     ; mov rax, 0x0
+    ;
+    call mainloop
 
-    xor rax, rax
-    mov rcx, DEPTH
-    mov r11, counter_fun
-    call run_fun_bounded
-
+    debug "triggering cpu reset"
     cli
     mov al, 0xFE
     out 0x64, al
+
+    debug "reset failed, halting cpu"
     hlt
 
+
+mainloop:
+    push rax
+    push rcx
+    push r11
+    push r10
+recv_cmd:
+    debug "waiting for command from client"
+.wait:
+    mov qword [shared.status], STATUS_WAITING
+    xor rax, rax
+    mfence
+    xchg [shared.ccmd], rax
+    cmp rax, CMD_RECURSE
+    je cmd_recurse
+    cmp rax, CMD_EXIT
+    je cmd_exit
+    jmp .wait
+cmd_recurse:
+    debug "handling start command"
+    mov qword [shared.status], STATUS_CALLING
+    mfence
+    xor rax,rax
+    mov rcx, [shared.arg1]
+    mov qword [shared.goal], rcx
+   ; mov r11, counter_fun
+    call run_fun_bounded
+    mov qword [shared.resp], rax
+    mov qword [shared.status], STATUS_DONE
+    debug "fun completed, now the client should accept it"
+    call wait_for_ack
+    jmp recv_cmd
+cmd_exit:
+    debug "handling exit command"
+    mov qword [shared.status], STATUS_DONE
+    pop r10
+    pop r11
+    pop rcx
+    pop rax
+    jmp wait_for_ack
+
+wait_for_ack:
+    ; todo: add an option to skip waiting?
+    debug "waiting for client ack"
+.loop:
+    cmp qword [shared.ccmd], CMD_CLIENT_ACK
+    jne .loop
+    mov qword [shared.ccmd], 0
+.done:
+    debug "client sent ack"
+    ret
+
 counter_fun:
-    cmp rax, rcx
-    je .stop
     inc rax
-    ;test ax,ax
-    ;jnz .cont
-    movnti [dyndata.stack_ptr], rsp
-    .cont: call counter_fun
-    ;test ax,ax
-    ;jnz .stop
-    movnti [dyndata.stack_ptr], rsp
-.stop: ret
+    movnti [shared.max], rax
+    
+    cmp rax, rcx
+    je .unwind
+    
+    call counter_fun
+
+    dec rax
+    movnti [shared.loc], rax
+    ret
+    
+.unwind:
+    debug "reached depth goal"
+    movnti [shared.loc], rsp
+    sfence
+    mov qword [shared.status], STATUS_UNWIND
+    debug "will return after client ack"
+    jmp wait_for_ack
        ; jmp counter_fun
 
 ; run an recursive function on bounded yet giant stack. ;)
 ; allows the function* given in [r11] to recurce 30+ *trillion* times without tail calls.
 ; NOTE: the function must meet certain requirements. See `counter_fun` for details.
 run_fun_bounded:
-    mov [dyndata.old_stack], rsp
-    mov rsp, 0x1000
+    debug "the fun has started"
+    push 0xDEAD
+    xor rax,rax
+    call counter_fun
 
-    call r11
-
-    mov rsp, [dyndata.old_stack] ; restore
-
+    pop r11
     ret
 
 section .data
@@ -332,6 +395,24 @@ dyndata:
     .cursor_y: resw 0
     .old_stack: resq 1
     .stack_ptr: resq 1
+    .saved_rcx: resq 1
+    .saved_rsi: resq 1
+    .saved_rdx: resq 1
+    .saved_rdi: resq 1
+    .saved_r11: resq 1
+    
+
+shared:
+    .control:
+        .ccmd: resq 1
+        .resp: resq 1
+        .arg1: resq 1
+        .arg2: resq 1
+    .report:
+        .status: resq 1
+        .goal: resq 1
+        .loc: resq 1
+        .max: resq 1
 
 
 section .real.bss

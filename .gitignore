@@ -1,4 +1,4 @@
-build
+build/objects/*
 tools
 .venv
 __pycache__
